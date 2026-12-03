@@ -53,6 +53,7 @@ const mimeTypes: Record<string, string> = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain',
+  '.webm': 'video/webm',
   '.webp': 'image/webp',
   '.zip': 'application/zip',
 };

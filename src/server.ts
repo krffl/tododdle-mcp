@@ -4,6 +4,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { z } from 'zod';
 import { ToDoddleApiError, type AgentRunRequestContext, type ToDoddleApi } from './api-client.js';
 import { prepareUploadSource } from './upload-source.js';
+import { uploadWithTus, type TusUploadSession } from './tus-upload.js';
 import { TODODDLE_WORKFLOW_GUIDANCE } from './workflow-guidance.js';
 
 const packageVersion = JSON.parse(
@@ -562,10 +563,17 @@ interface ResolvedToDoddleMcpServerOptions {
   maxUploadBytes: number;
 }
 
-interface UploadSession {
-  documentId: string;
-  uploadUrl: string;
-  headers: Record<string, string>;
+type UploadSession =
+  | { uploadType: 's3'; documentId: string; uploadUrl: string; headers: Record<string, string> }
+  | ({ uploadType: 'stream'; documentId: string } & TusUploadSession);
+
+function stringRecord(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string'
+    )
+  );
 }
 
 function readUploadSession(value: Record<string, unknown>): UploadSession {
@@ -574,20 +582,32 @@ function readUploadSession(value: Record<string, unknown>): UploadSession {
   const record = session as Record<string, unknown>;
   if (
     typeof record.documentId !== 'string' ||
-    typeof record.uploadUrl !== 'string' ||
     !record.headers ||
     typeof record.headers !== 'object'
   ) {
     throw new Error('Upload API returned an invalid session');
   }
+  const documentId = pathId(record.documentId, 'Upload session documentId');
+  // Videos get a resumable (TUS) session; everything else gets a single PUT URL.
+  if (record.uploadType === 'stream') {
+    if (typeof record.tusEndpoint !== 'string') {
+      throw new Error('Upload API returned an invalid session');
+    }
+    return {
+      uploadType: 'stream',
+      documentId,
+      endpoint: record.tusEndpoint,
+      headers: stringRecord(record.headers),
+      metadata: stringRecord(record.metadata),
+    };
+  }
+  if (typeof record.uploadUrl !== 'string')
+    throw new Error('Upload API returned an invalid session');
   return {
-    documentId: pathId(record.documentId, 'Upload session documentId'),
+    uploadType: 's3',
+    documentId,
     uploadUrl: record.uploadUrl,
-    headers: Object.fromEntries(
-      Object.entries(record.headers as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string'
-      )
-    ),
+    headers: stringRecord(record.headers),
   };
 }
 
@@ -724,7 +744,11 @@ async function uploadDocument(
         idempotencyKey
       )
     );
-    await api.uploadFile(session.uploadUrl, session.headers, prepared.file, prepared.fileSize);
+    if (session.uploadType === 'stream') {
+      await uploadWithTus(session, prepared.file, prepared.fileSize);
+    } else {
+      await api.uploadFile(session.uploadUrl, session.headers, prepared.file, prepared.fileSize);
+    }
     bytesUploaded = true;
     const result = await api.post(
       `/api/external/projects/${input.projectId}/documents/${session.documentId}/finalize`,
@@ -2655,7 +2679,7 @@ export function createToDoddleMcpServer(
     'begin_upload',
     {
       description:
-        'Create a short-lived direct-to-storage upload session. The caller uploads the file bytes to the returned URL without sending them through MCP or ToDoddle.',
+        'Create a short-lived direct-to-storage upload session. The caller uploads the file bytes without sending them through MCP or ToDoddle. Most files get uploadType "s3": PUT the bytes to uploadUrl with the returned headers. Videos get uploadType "stream": a TUS 1.0.0 upload to tusEndpoint, sending the returned headers with every request and metadata as Upload-Metadata. Prefer upload_project_document, which does both.',
       inputSchema: beginUploadInputSchema,
       annotations: {
         readOnlyHint: false,
@@ -2714,7 +2738,7 @@ export function createToDoddleMcpServer(
     'upload_project_document',
     {
       description:
-        'Upload an approved local file or HTTPS URL to a project document library. Local paths must be regular files in the system temporary directory, owned by the current user; copy a file there first if needed. SVG and HTML are stored as opaque files that download but do not preview.',
+        'Upload an approved local file or HTTPS URL to a project document library. Local paths must be regular files in the system temporary directory, owned by the current user; copy a file there first if needed. SVG and HTML are stored as opaque files that download but do not preview. Videos upload resumably to the ToDoddle video service and play in the app.',
       inputSchema: uploadInputSchema,
       annotations: {
         readOnlyHint: false,
@@ -2782,7 +2806,7 @@ export function createToDoddleMcpServer(
     'attach_file_to_ticket',
     {
       description:
-        'Upload a local file or HTTPS URL and attach it to a ticket in the same project. Local paths must be regular files in the system temporary directory, owned by the current user; copy a file there first if needed. SVG and HTML are stored as opaque files that download but do not preview.',
+        'Upload a local file or HTTPS URL and attach it to a ticket in the same project. Local paths must be regular files in the system temporary directory, owned by the current user; copy a file there first if needed. SVG and HTML are stored as opaque files that download but do not preview. Videos upload resumably to the ToDoddle video service and play in the app.',
       inputSchema: taskUploadInputSchema,
       annotations: {
         readOnlyHint: false,
