@@ -505,6 +505,11 @@ This release also includes changes made since 3.7.0: the read-only `list_securit
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
 
+### 3.21.0 release
+
+- `upload_project_document` and `attach_file_to_ticket` upload videos (`video/*`) to ToDoddle's video service with a resumable TUS 1.0.0 upload. The MCP sends 32 MB chunks with the signed headers and resumes a failed chunk from the server's offset. It refuses an upload location on another host. The video then plays in ToDoddle like one uploaded in the browser. It needs the ToDoddle app release that returns a Stream upload session for videos (in production since 2026-12-04).
+- Remote clients that use `begin_upload` get `uploadType: "stream"` for a video and send the TUS upload themselves. No new tools or dependencies, so the compatibility level stays at 3.
+
 ### 3.20.1 release
 
 - Fixes `stage_brand_image` with a `filePath` or `sourceUrl`, which failed with "Upload API returned no document id": the External API returns the uploaded document as `entity.document`. The same fix restores the `embedMarkdown` hint after `upload_project_document`, `attach_file_to_ticket` and `complete_upload`.
