@@ -1414,6 +1414,103 @@ test('uploads a local file and attaches it to a task through the hosted API', as
   }
 })
 
+test('uploads a video through the resumable session the API returns', async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'tododdle-mcp-video-test-')))
+  const stagingDirectory = join(directory, 'tododdle-upload-1')
+  const filePath = join(stagingDirectory, 'teaser.mp4')
+  await mkdir(stagingDirectory)
+  await writeFile(filePath, 'video bytes')
+  const calls = []
+  const uploadApi = {
+    get: async () => ({}),
+    put: async () => ({}),
+    patch: async () => ({}),
+    delete: async () => ({}),
+    post: async (path, body) => {
+      calls.push({ path, body })
+      if (path.endsWith('/upload-sessions')) {
+        return {
+          session: {
+            documentId: 'document-1',
+            uploadType: 'stream',
+            tusEndpoint: 'https://video.example/tusupload',
+            headers: { AuthorizationSignature: 'sig', VideoId: 'video-1' },
+            metadata: { filetype: 'video/mp4', title: 'teaser.mp4' },
+          },
+        }
+      }
+      return { entity: { document: { id: 'document-1', mimeType: 'video/mp4' } }, requestId: 'request-1' }
+    },
+    uploadFile: async () => { throw new Error('a video must not use the single PUT upload') },
+  }
+  const tusRequests = []
+  let received = Buffer.alloc(0)
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async (url, init) => {
+    tusRequests.push({ url: String(url), method: init.method, headers: init.headers })
+    if (init.method === 'POST') return new Response(null, { status: 201, headers: { location: '/tusupload/video-1' } })
+    received = Buffer.concat([received, Buffer.from(init.body)])
+    return new Response(null, { status: 204, headers: { 'upload-offset': String(received.length) } })
+  }
+
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const server = createToDoddleMcpServer(uploadApi, { managedUploadRoot: directory })
+  const client = new Client({ name: 'video-upload-test', version: '1.0.0' })
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)])
+
+  try {
+    const result = await client.callTool({
+      name: 'upload_project_document',
+      arguments: { projectId: 'project-1', filePath },
+    })
+    assert.equal(result.isError, undefined)
+    assert.equal(calls[0].body.contentType, 'video/mp4')
+    assert.equal(received.toString(), 'video bytes')
+    assert.equal(tusRequests[0].headers.AuthorizationSignature, 'sig')
+    assert.equal(tusRequests[1].url, 'https://video.example/tusupload/video-1')
+    assert.equal(calls[1].path, '/api/external/projects/project-1/documents/document-1/finalize')
+    assert.deepEqual(calls[1].body, { success: true, taskId: undefined })
+  } finally {
+    globalThis.fetch = originalFetch
+    await client.close()
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('rejects a stream session without an endpoint and cancels it', async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'tododdle-mcp-video-bad-test-')))
+  const filePath = join(directory, 'teaser.mp4')
+  await writeFile(filePath, 'video bytes')
+  const calls = []
+  const uploadApi = {
+    get: async () => ({}), put: async () => ({}), patch: async () => ({}), delete: async () => ({}),
+    post: async (path, body) => {
+      calls.push({ path, body })
+      return { session: { documentId: 'document-1', uploadType: 'stream', headers: {} } }
+    },
+    uploadFile: async () => undefined,
+  }
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const server = createToDoddleMcpServer(uploadApi, { managedUploadRoot: directory })
+  const client = new Client({ name: 'video-upload-bad-test', version: '1.0.0' })
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)])
+
+  try {
+    const result = await client.callTool({
+      name: 'upload_project_document',
+      arguments: { projectId: 'project-1', filePath },
+    })
+    assert.equal(result.isError, true)
+    assert.match(result.content[0].text, /invalid session/)
+    assert.equal(calls.length, 1)
+  } finally {
+    await client.close()
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('says when the server stores an upload as a safer type', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'tododdle-mcp-svg-upload-test-'))
   const svgPath = join(directory, 'galaxy-map.svg')
