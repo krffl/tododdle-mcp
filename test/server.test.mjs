@@ -190,6 +190,9 @@ test('discovers the bounded production tool surface', async () => {
   assert.match(JSON.stringify(createLaneTool?.inputSchema.properties?.entryActions), /SET_AGENT_ASSIGNEE/)
   assert.equal(listReviewsTool?.inputSchema.properties?.limit?.maximum, 50)
   assert.match(createReviewTool?.description || '', /do not change ticket status/)
+  assert.match(createReviewTool?.description || '', /TASK_ATTACHMENT/)
+  assert.deepEqual(createReviewTool?.inputSchema.properties?.targetType?.enum, ['TASK', 'TASK_ATTACHMENT', 'DOCUMENT', 'PLAN', 'ARTIFACT'])
+  assert.deepEqual(listReviewsTool?.inputSchema.properties?.targetType?.enum, ['TASK', 'TASK_ATTACHMENT', 'DOCUMENT', 'PLAN', 'ARTIFACT'])
   for (const name of ['claim_ticket', 'claim_next_ticket', 'transition_ticket']) {
     assert.match(result.tools.find(tool => tool.name === name)?.description || '', /finish_agent_run/, name)
   }
@@ -907,7 +910,7 @@ test('uses parent-to-child review routes with bounded inputs and concurrency fie
     await client.callTool({
       name: 'create_review_request',
       arguments: {
-        projectId: 'project-1', targetType: 'TASK', targetId: 'task-1', reviewerIds: ['user-2'],
+        projectId: 'project-1', targetType: 'TASK_ATTACHMENT', targetId: 'attachment-1', reviewerIds: ['user-2'],
         instructions: 'Please check the API.', idempotencyKey: 'review-create-key',
       },
     })
@@ -958,7 +961,7 @@ test('uses parent-to-child review routes with bounded inputs and concurrency fie
       {
         method: 'POST',
         path: '/api/external/projects/project-1/review-requests',
-        body: { targetType: 'TASK', targetId: 'task-1', reviewerIds: ['user-2'], instructions: 'Please check the API.' },
+        body: { targetType: 'TASK_ATTACHMENT', targetId: 'attachment-1', reviewerIds: ['user-2'], instructions: 'Please check the API.' },
         idempotencyKey: 'review-create-key',
       },
       {

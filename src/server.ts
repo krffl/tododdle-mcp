@@ -53,7 +53,7 @@ const artifactTypeSchema = z.enum([
   'RETROSPECTIVE',
 ]);
 const artifactStatusSchema = z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'SUPERSEDED', 'ARCHIVED']);
-const reviewTargetTypeSchema = z.enum(['TASK', 'DOCUMENT', 'PLAN', 'ARTIFACT']);
+const reviewTargetTypeSchema = z.enum(['TASK', 'TASK_ATTACHMENT', 'DOCUMENT', 'PLAN', 'ARTIFACT']);
 const reviewRequestStateSchema = z.enum(['OPEN', 'COMPLETED', 'CANCELLED']);
 const reviewOutcomeSchema = z.enum(['APPROVED', 'CHANGES_REQUESTED', 'ACKNOWLEDGED']);
 const supportStatusSchema = z.enum(['NEW', 'OPEN', 'WAITING_ON_REQUESTER', 'RESOLVED', 'CLOSED']);
@@ -2201,7 +2201,7 @@ export function createToDoddleMcpServer(
     'create_review_request',
     {
       description:
-        'Request an optional review of one ticket, document, board, or Context artifact. Reviews do not change ticket status or block work.',
+        'Request an optional review of one ticket, ticket attachment (such as a video), document, board, or Context artifact. For an attachment, use TASK_ATTACHMENT with the attachment id from get_ticket taskAttachments[].id, not its documentId. Reviews do not change ticket status or block work.',
       inputSchema: z.object({
         projectId: idSchema,
         targetType: reviewTargetTypeSchema,
@@ -3034,7 +3034,7 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'get_ticket',
     {
-      description: 'Get complete ticket context including comments and blocker information.',
+      description: 'Get complete ticket context including comments, blocker information, and attachments (taskAttachments, each with an id for TASK_ATTACHMENT reviews).',
       inputSchema: z.object({
         taskId: idSchema,
         projectId: idSchema.optional(),
