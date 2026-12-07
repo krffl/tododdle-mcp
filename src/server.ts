@@ -3034,7 +3034,8 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'get_ticket',
     {
-      description: 'Get complete ticket context including comments, blocker information, and attachments (taskAttachments, each with an id for TASK_ATTACHMENT reviews).',
+      description:
+        'Get complete ticket context including comments, blocker information, and attachments (taskAttachments, each with an id for TASK_ATTACHMENT reviews).',
       inputSchema: z.object({
         taskId: idSchema,
         projectId: idSchema.optional(),
