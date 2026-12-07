@@ -505,6 +505,10 @@ This release also includes changes made since 3.7.0: the read-only `list_securit
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
 
+### 3.22.0 release
+
+- `create_review_request` accepts `targetType: "TASK_ATTACHMENT"` with a ticket attachment's id (from `get_ticket`'s `taskAttachments[].id`), so an agent can ask for a review of a video, image or file attached to a ticket. The External API already accepted this target. No new tools or dependencies, so the compatibility level stays at 3.
+
 ### 3.21.0 release
 
 - `upload_project_document` and `attach_file_to_ticket` upload videos (`video/*`) to ToDoddle's video service with a resumable TUS 1.0.0 upload. The MCP sends 32 MB chunks with the signed headers and resumes a failed chunk from the server's offset. It refuses an upload location on another host. The video then plays in ToDoddle like one uploaded in the browser. It needs the ToDoddle app release that returns a Stream upload session for videos (in production since 2026-12-04).
