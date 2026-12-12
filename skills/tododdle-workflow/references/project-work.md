@@ -8,8 +8,9 @@ Read this file only when creating project structure or when execution needs thes
 - Use boards for distinct workstreams and lanes for workflow stages.
 - Configure lane entry actions only when the workflow is explicit.
 - Use `list_project_members` to select assignees and artifact owners.
-- Use project documents, Notes, revisions, and artifact links when existing context matters.
-- Archive a project, board, lane, or Note only with explicit approval. Permanent deletion is unavailable.
+- Use project documents, Wiki pages (the `notes` tools), revisions, and artifact links when existing context matters.
+- Context or Wiki: put work that needs sign-off, records a decision, or appears on a hosted page (privacy policy, terms) in Context. Put how-tos, processes, research, setup steps, and meeting notes in the Wiki. Update an existing Wiki page from `get_project_context` before you create a new one.
+- Archive a project, board, lane, or Wiki page only with explicit approval. Permanent deletion is unavailable.
 
 ## Claims and Coordination
 

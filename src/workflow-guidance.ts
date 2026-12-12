@@ -13,8 +13,9 @@ ToDoddle web links are on the app origin returned in results (https://app.tododd
 
 Where project knowledge lives (read here first, and write each thing in one place):
 - Brief: settled direction, priorities, and current state. Keep it short and current, and link decision artifacts instead of copying them.
-- Decision artifacts: one approved decision each.
-- Notes: working material, drafts, and research that people edit freely.
+- Context (project artifacts): versioned work that needs sign-off or records a decision. Specs, proposals, decision artifacts (one approved decision each), meeting packets, and retrospectives. Pages published as hosted pages, such as the privacy policy and terms of service, also stay in Context.
+- Wiki (the notes tools, called Notes before December 2026): reference material that people look up and edit freely. How-tos, processes, research, setup steps, and meeting notes. get_project_context lists the project's Wiki pages; update an existing page before you start a new one.
+- To choose, ask: does it need sign-off, record a decision, or appear on a hosted page? If yes, use Context. If not, use the Wiki.
 - Ticket comments: decisions and handoffs for that ticket (DECISION and HANDOFF kinds).
 - Repository docs: implementation detail.
 - When get_project_context returns briefFreshness.stale, read the brief and update the sections that changed (update_project_artifact with contentEdits) before or after your work.`;
