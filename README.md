@@ -334,13 +334,15 @@ Read the latest case revision before a change. Use `preview_support_reply` befor
 
 Archive operations are destructive and require client approval. Permanent deletion is intentionally unavailable.
 
-### Manage Notes
+### Manage the Wiki (notes tools)
 
 - `create_note`
 - `update_note`
 - `archive_note`
 
-Omit `projectId` to work with workspace Notes. Supply `projectId` to work with Notes for that project. Project Notes require both an Agent Connection project grant and the current user access to the project. Parent Notes must use the same workspace or project scope.
+ToDoddle renamed Notes to the **Wiki** in December 2026. The tools, scopes (`notes:read`, `notes:write`), and API routes keep the name `notes`. Omit `projectId` to work with the workspace Wiki. Supply `projectId` to work with that project's Wiki. Project Wiki pages require both an Agent Connection project grant and the current user access to the project. Parent pages must use the same workspace or project scope.
+
+Use the Wiki for reference material people look up and edit freely: how-tos, processes, research, setup steps, and meeting notes. Use Context (`create_project_artifact`) only for work that needs sign-off, records a decision, or appears on a hosted page, such as the privacy policy and terms of service. `get_project_context` lists the project's Wiki pages in `context.wiki` when the connection has `notes:read`.
 
 ### Track Time
 
@@ -504,6 +506,14 @@ Adds release tools (`list_releases`, `get_release`, `create_release`, `update_re
 This release also includes changes made since 3.7.0: the read-only `list_security_events` tool (`security:read`); the system temporary directory as the default upload root, with per-file ownership checks and validated DNS answers pinned on HTTPS upload fetches; Agent Run context on move, archive, attribute, and time tools; a pending-approval result for customer-visible Support replies; and GitHub Actions pinned to commit SHAs.
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
+
+### 3.23.0 release
+
+- Context or Wiki: the server instructions now say where reference material goes. Context is for work that needs sign-off, records a decision, or appears on a hosted page (privacy policy, terms). The Wiki (the `notes` tools; ToDoddle renamed Notes to Wiki) is for how-tos, processes, research, setup steps, and meeting notes. Before, the instructions called Notes "working material", so agents wrote reference material to Context.
+- `create_project_artifact` no longer offers the `PROCESS` and `RESEARCH` types. Existing documents keep their type, and `list_project_artifacts` can filter by them and by `REFERENCE`.
+- `get_project_context` describes `context.wiki`, a list of up to 50 project Wiki pages. It needs the matching ToDoddle API and the `notes:read` scope; without them the field is absent or `null`.
+- The `notes` tool descriptions say Wiki. Tool names, inputs, and scopes do not change, so the compatibility level stays at 3.
+- `list_security_events` can filter by `SIGNUP_EMAIL_REPORTED`, which the app added for reported sign-up emails.
 
 ### 3.22.0 release
 

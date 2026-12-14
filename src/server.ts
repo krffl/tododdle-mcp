@@ -51,6 +51,14 @@ const artifactTypeSchema = z.enum([
   'RESEARCH',
   'MEETING_PACKET',
   'RETROSPECTIVE',
+  'REFERENCE',
+]);
+// New Context documents: the types that overlap with the Wiki (PROCESS,
+// RESEARCH, REFERENCE) are not offered. Existing documents keep them.
+const creatableArtifactTypeSchema = artifactTypeSchema.exclude([
+  'PROCESS',
+  'RESEARCH',
+  'REFERENCE',
 ]);
 const artifactStatusSchema = z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'SUPERSEDED', 'ARCHIVED']);
 const reviewTargetTypeSchema = z.enum(['TASK', 'TASK_ATTACHMENT', 'DOCUMENT', 'PLAN', 'ARTIFACT']);
@@ -870,6 +878,7 @@ const securityEventTypes = [
   'EXTERNAL_API_AUTH_FAILED',
   'EXTERNAL_API_SCOPE_DENIED',
   'EMAIL_POLICY_ABUSE_HOLD',
+  'SIGNUP_EMAIL_REPORTED',
   'REALTIME_TOKEN_ISSUED',
   'REALTIME_TOKEN_DENIED',
   'BILLING_WEBHOOK_FAILED',
@@ -2536,7 +2545,8 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'list_notes',
     {
-      description: 'List bounded workspace or project Notes. Omit projectId for workspace Notes.',
+      description:
+        'List bounded workspace or project Wiki pages (the Wiki was called Notes). Omit projectId for the workspace Wiki.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         search: z.string().optional(),
@@ -2564,7 +2574,8 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'get_note',
     {
-      description: 'Get one workspace or project Note. Supply projectId for a project Note.',
+      description:
+        'Get one workspace or project Wiki page. Supply projectId for a project Wiki page.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         noteId: idSchema,
@@ -2584,7 +2595,7 @@ export function createToDoddleMcpServer(
     'create_note',
     {
       description:
-        'Create a workspace or project Note. Supply projectId for a project Note. To show an uploaded image inline, paste the embedMarkdown returned by upload_project_document or complete_upload, for example ![Map](/api/documents/<documentId>/embed); it shows only to people who can open that document.',
+        'Create a workspace or project Wiki page for reference material that people look up and edit freely: how-tos, processes, research, setup steps, meeting notes. Supply projectId for a project Wiki page. Check get_project_context or list_notes for an existing page first. To show an uploaded image inline, paste the embedMarkdown returned by upload_project_document or complete_upload, for example ![Map](/api/documents/<documentId>/embed); it shows only to people who can open that document.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         title: z.string().min(1).max(500),
@@ -2607,7 +2618,7 @@ export function createToDoddleMcpServer(
     'update_note',
     {
       description:
-        'Update a workspace or project Note using optimistic concurrency. To show an uploaded image inline, paste the embedMarkdown returned by upload_project_document or complete_upload, for example ![Map](/api/documents/<documentId>/embed); it shows only to people who can open that document.',
+        'Update a workspace or project Wiki page using optimistic concurrency. To show an uploaded image inline, paste the embedMarkdown returned by upload_project_document or complete_upload, for example ![Map](/api/documents/<documentId>/embed); it shows only to people who can open that document.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         noteId: idSchema,
@@ -2629,7 +2640,7 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'archive_note',
     {
-      description: 'Archive a workspace or project Note. Requires explicit approval.',
+      description: 'Archive a workspace or project Wiki page. Requires explicit approval.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         noteId: idSchema,
@@ -2652,7 +2663,7 @@ export function createToDoddleMcpServer(
     'get_project_context',
     {
       description:
-        'Get bounded project structure, brief summary, and artifact summaries for planning.',
+        "Get bounded project structure, brief summary, Context artifact summaries, and the project's Wiki page titles (context.wiki, needs the notes:read scope) for planning.",
       inputSchema: z.object({
         projectId: idSchema,
         taskId: idSchema.optional(),
@@ -4405,7 +4416,7 @@ export function createToDoddleMcpServer(
     'list_project_artifacts',
     {
       description:
-        'List bounded summary-only project specifications, decisions, proposals, research, processes, and meeting context.',
+        'List bounded summary-only project Context: specifications, decisions, proposals, meeting packets, retrospectives, and older research, process, and reference documents.',
       inputSchema: z.object({
         projectId: idSchema,
         search: z.string().optional(),
@@ -4446,10 +4457,10 @@ export function createToDoddleMcpServer(
     'create_project_artifact',
     {
       description:
-        'Create a typed Markdown artifact and a current short summary. PRDs use the SPEC type.',
+        'Create a typed Markdown Context artifact and a current short summary. Use Context only for work that needs sign-off, records a decision, or appears on a hosted page. PRDs use the SPEC type. Put how-tos, processes, research, and reference material in the Wiki with create_note instead.',
       inputSchema: z.object({
         projectId: idSchema,
-        type: artifactTypeSchema,
+        type: creatableArtifactTypeSchema,
         title: z.string().min(1),
         summary: z.string().trim().max(500).nullable().optional(),
         content: z.string().optional(),

@@ -108,7 +108,9 @@ test('workflow skill declares the MCP dependency and core safety rules', async (
   assert.match(skill, /Prefer compact, bounded lists/);
   assert.match(skill, /Do not request full list detail/);
   assert.match(skill, /list_project_members/);
-  assert.match(projectWork, /Archive a project, board, lane, or Note only with explicit approval/);
+  assert.match(projectWork, /Archive a project, board, lane, or Wiki page only with explicit approval/);
+  assert.match(projectWork, /appears on a hosted page \(privacy policy, terms\) in Context/);
+  assert.match(projectWork, /Put how-tos, processes, research, setup steps, and meeting notes in the Wiki/);
   assert.match(projectWork, /Pass `parentArtifactId` when a Context artifact belongs under another artifact/);
   assert.match(projectWork, /Set it to `null` on update to move the artifact to the top level/);
   assert.match(skill, /COMPLETE/);
