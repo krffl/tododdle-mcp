@@ -55,7 +55,11 @@ const artifactTypeSchema = z.enum([
 ]);
 // New Context documents: the types that overlap with the Wiki (PROCESS,
 // RESEARCH, REFERENCE) are not offered. Existing documents keep them.
-const creatableArtifactTypeSchema = artifactTypeSchema.exclude(['PROCESS', 'RESEARCH', 'REFERENCE']);
+const creatableArtifactTypeSchema = artifactTypeSchema.exclude([
+  'PROCESS',
+  'RESEARCH',
+  'REFERENCE',
+]);
 const artifactStatusSchema = z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'SUPERSEDED', 'ARCHIVED']);
 const reviewTargetTypeSchema = z.enum(['TASK', 'TASK_ATTACHMENT', 'DOCUMENT', 'PLAN', 'ARTIFACT']);
 const reviewRequestStateSchema = z.enum(['OPEN', 'COMPLETED', 'CANCELLED']);
@@ -2541,7 +2545,8 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'list_notes',
     {
-      description: 'List bounded workspace or project Wiki pages (the Wiki was called Notes). Omit projectId for the workspace Wiki.',
+      description:
+        'List bounded workspace or project Wiki pages (the Wiki was called Notes). Omit projectId for the workspace Wiki.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         search: z.string().optional(),
@@ -2569,7 +2574,8 @@ export function createToDoddleMcpServer(
   server.registerTool(
     'get_note',
     {
-      description: 'Get one workspace or project Wiki page. Supply projectId for a project Wiki page.',
+      description:
+        'Get one workspace or project Wiki page. Supply projectId for a project Wiki page.',
       inputSchema: z.object({
         projectId: idSchema.optional(),
         noteId: idSchema,
@@ -2657,7 +2663,7 @@ export function createToDoddleMcpServer(
     'get_project_context',
     {
       description:
-        'Get bounded project structure, brief summary, Context artifact summaries, and the project\'s Wiki page titles (context.wiki, needs the notes:read scope) for planning.',
+        "Get bounded project structure, brief summary, Context artifact summaries, and the project's Wiki page titles (context.wiki, needs the notes:read scope) for planning.",
       inputSchema: z.object({
         projectId: idSchema,
         taskId: idSchema.optional(),
