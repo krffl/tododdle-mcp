@@ -9,7 +9,7 @@
       "source": {
         "source": "npm",
         "package": "@krffl/tododdle-mcp",
-        "version": "^3.23.1",
+        "version": "^3.24.0",
         "registry": "https://registry.npmjs.org"
       },
       "policy": {

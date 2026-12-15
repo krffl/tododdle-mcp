@@ -454,13 +454,22 @@ function withAbsoluteLinks(result: unknown, appOrigin: string | undefined): unkn
 }
 
 /**
- * Wraps every tool so API failures keep their code, scopes, and hint, and
+ * Builds the title that clients show people, such as "Get agent inbox" for
+ * `get_agent_inbox`. The Claude connector directory requires one on every tool.
+ */
+export function toolTitle(name: string): string {
+  const words = name.replaceAll('_', ' ').replace(/\burl\b/, 'URL');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Gives every tool a title, and wraps it so API failures keep their code, scopes, and hint, and
  * web links in results are absolute.
  */
-function withApiErrorResults(server: McpServer, appOrigin: string | undefined): void {
+function withToolDefaults(server: McpServer, appOrigin: string | undefined): void {
   const register = server.registerTool.bind(server) as (
     name: string,
-    config: unknown,
+    config: Record<string, unknown>,
     callback: ToolCallback
   ) => unknown;
   (server as unknown as { registerTool: typeof register }).registerTool = (
@@ -468,7 +477,7 @@ function withApiErrorResults(server: McpServer, appOrigin: string | undefined): 
     config,
     callback
   ) =>
-    register(name, config, (async (...args: never[]) => {
+    register(name, { title: toolTitle(name), ...config }, (async (...args: never[]) => {
       try {
         return withAbsoluteLinks(await callback(...args), appOrigin);
       } catch (error) {
@@ -898,7 +907,7 @@ export function createToDoddleMcpServer(
     { name: 'tododdle', version: packageVersion.version },
     { instructions: TODODDLE_WORKFLOW_GUIDANCE }
   );
-  withApiErrorResults(server, options.appOrigin);
+  withToolDefaults(server, options.appOrigin);
 
   server.registerTool(
     'list_projects',

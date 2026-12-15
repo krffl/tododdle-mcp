@@ -22,6 +22,24 @@ const api = {
   uploadFile: async () => undefined,
 }
 
+test('every tool has a title and behavior hints', async () => {
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const server = createToDoddleMcpServer(api)
+  const client = new Client({ name: 'package-test', version: '1.0.0' })
+
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)])
+  const { tools } = await client.listTools()
+
+  for (const tool of tools) {
+    assert.match(tool.title || '', /^[A-Z][a-z ]+( URL)?$/, `${tool.name} has a readable title`)
+    assert.equal(typeof tool.annotations?.readOnlyHint, 'boolean', `${tool.name} has readOnlyHint`)
+    assert.equal(typeof tool.annotations?.destructiveHint, 'boolean', `${tool.name} has destructiveHint`)
+  }
+  assert.equal(new Set(tools.map(tool => tool.title)).size, tools.length)
+  assert.equal(tools.find(tool => tool.name === 'get_agent_inbox')?.title, 'Get agent inbox')
+  await client.close()
+})
+
 test('discovers the bounded production tool surface', async () => {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const server = createToDoddleMcpServer(api)

@@ -131,6 +131,7 @@ test('workflow skill declares the MCP dependency and core safety rules', async (
   assert.match(skill, /Read Context summaries before full Markdown/);
   assert.match(skill, /summary of no more than 500 characters/);
   assert.match(skill, /missing-summary warning/);
+  assert.match(skill, /pass both `runId` and the ticket's `projectId`/);
   assert.match(skill, /Simple lookup/);
   assert.match(skill, /Substantial work/);
   assert.match(skill, /Refresh only volatile status/);
@@ -369,12 +370,14 @@ test('README documents opt-in scheduled workflow recipes', async () => {
   assert.match(readme, /server-owned queue or cron system/);
 });
 
-test('README documents separate Claude Code MCP and workflow plugin setup', async () => {
+test('README points Claude Code users to the hosted plugin marketplace', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
 
-  assert.match(readme, /\/plugin marketplace add krffl\/tododdle-mcp/);
+  assert.match(readme, /\/plugin marketplace add krffl\/tododdle-plugins/);
   assert.match(readme, /\/plugin install tododdle@tododdle/);
-  assert.match(readme, /Keep the existing ToDoddle MCP connection/);
+  assert.doesNotMatch(readme, /\/plugin marketplace add krffl\/tododdle-mcp/);
+  assert.match(readme, /remove that connection so the tools are not listed twice/);
+  assert.match(readme, /\/plugin marketplace remove tododdle/);
   assert.match(readme, /does not start another MCP server/);
   assert.match(readme, /claim substantial ticket work/);
 });
