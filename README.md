@@ -507,6 +507,11 @@ This release also includes changes made since 3.7.0: the read-only `list_securit
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
 
+### 3.23.1 release
+
+- Fixes the `tododdle-workflow` skill in Claude Code. Its description held an unquoted colon, which is not valid YAML, so Claude loaded the skill with no name or description. This affected 3.17.1 to 3.23.0. A test now checks the frontmatter of every skill.
+- Tools, inputs, and scopes do not change, so the compatibility level stays at 3.
+
 ### 3.23.0 release
 
 - Context or Wiki: the server instructions now say where reference material goes. Context is for work that needs sign-off, records a decision, or appears on a hosted page (privacy policy, terms). The Wiki (the `notes` tools; ToDoddle renamed Notes to Wiki) is for how-tos, processes, research, setup steps, and meeting notes. Before, the instructions called Notes "working material", so agents wrote reference material to Context.
