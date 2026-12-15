@@ -34,6 +34,31 @@ test('Claude Code plugin and marketplace distribute the canonical workflow skill
   assert.equal(entry.source.version, packageJson.version);
 });
 
+test('MCP Registry metadata matches the npm package', async () => {
+  const packageJson = await readJson('../package.json');
+  const server = await readJson('../server.json');
+
+  assert.equal(packageJson.mcpName, 'io.github.krffl/tododdle-mcp');
+  assert.equal(server.name, packageJson.mcpName);
+  assert.equal(server.version, packageJson.version);
+  assert.equal(server.packages.length, 1);
+  assert.equal(server.packages[0].identifier, packageJson.name);
+  assert.equal(server.packages[0].version, packageJson.version);
+  assert.ok(server.description.length <= 100, 'the registry allows 100 characters');
+});
+
+test('the MCP Registry publisher never runs in the workflow that npm trusts', async () => {
+  const readWorkflow = (name) => readFile(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+  const npmWorkflow = await readWorkflow('publish.yml');
+  const registryWorkflow = await readWorkflow('publish-registry.yml');
+
+  assert.match(npmWorkflow, /^name: Publish Package$/m);
+  assert.doesNotMatch(npmWorkflow, /mcp-publisher/);
+  assert.match(registryWorkflow, /workflows: \[Publish Package\]/);
+  assert.match(registryWorkflow, /MCP_PUBLISHER_SHA256: [0-9a-f]{64}$/m);
+  assert.match(registryWorkflow, /sha256sum --check --strict/);
+});
+
 test('npm package entrypoint is executable by npx', async () => {
   const entrypoint = await stat(new URL('../dist/index.js', import.meta.url));
 

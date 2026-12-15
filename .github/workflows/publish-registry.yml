@@ -1,0 +1,94 @@
+name: Publish to MCP Registry
+
+# This is a separate workflow on purpose. npm trusts publish.yml to publish the package, so a
+# third-party tool with an identity token must not run there.
+on:
+  workflow_run:
+    workflows: [Publish Package]
+    types: [completed]
+  # Retries a registry publish that failed after npm succeeded.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version that is already on npm, for example 3.25.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-registry
+  cancel-in-progress: false
+
+env:
+  # Audited 2026-12-15. Read the new source and change both values together to upgrade.
+  MCP_PUBLISHER_VERSION: 1.8.23
+  MCP_PUBLISHER_SHA256: d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out release
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.version) || github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the release is on main
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::This release is not on main."
+            exit 1
+          fi
+
+      # A registry version cannot be edited later, so stop on any mismatch.
+      - name: Verify server.json against the npm package
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -er '.version' package.json)
+          NAME=$(jq -er '.name' package.json)
+          MCP_NAME=$(jq -er '.mcpName' package.json)
+          jq -e --arg version "$VERSION" --arg name "$NAME" --arg mcp "$MCP_NAME" '
+            .name == $mcp and .version == $version
+            and (.packages | length) == 1
+            and .packages[0].identifier == $name and .packages[0].version == $version
+          ' server.json > /dev/null || { echo "::error::server.json does not match package.json."; exit 1; }
+
+          # npm can take a few minutes to serve a new version.
+          for attempt in $(seq 1 30); do
+            PUBLISHED=$(curl -fsS "https://registry.npmjs.org/${NAME}/${VERSION}" | jq -r '.mcpName // "missing"') && break
+            PUBLISHED=""
+            echo "Attempt ${attempt}: ${NAME}@${VERSION} is not on npm yet."
+            sleep 20
+          done
+          if [ "$PUBLISHED" != "$MCP_NAME" ]; then
+            echo "::error::npm has mcpName '${PUBLISHED}' for ${NAME}@${VERSION}, expected '${MCP_NAME}'."
+            exit 1
+          fi
+          cat server.json
+
+      - name: Install the pinned mcp-publisher
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mcp-publisher"
+          cd "$RUNNER_TEMP/mcp-publisher"
+          curl -fsSL -o publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  publisher.tar.gz" | sha256sum --check --strict
+          tar -xzf publisher.tar.gz mcp-publisher
+
+      - name: Publish to the MCP Registry
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher/mcp-publisher" publish server.json
