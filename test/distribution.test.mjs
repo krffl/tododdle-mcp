@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import test from 'node:test';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
@@ -55,6 +55,36 @@ test('Codex plugin and marketplace target the published package', async () => {
   assert.equal(entry.source.source, 'npm');
   assert.equal(entry.source.package, packageJson.name);
   assert.equal(entry.source.version, `^${packageJson.version}`);
+});
+
+test('skill frontmatter is valid YAML that agent hosts can load', async () => {
+  const skillsDir = new URL('../skills/', import.meta.url);
+  const entries = await readdir(skillsDir, { withFileTypes: true });
+  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  assert.ok(names.length > 0);
+
+  for (const name of names) {
+    const skill = await readFile(new URL(`${name}/SKILL.md`, skillsDir), 'utf8');
+    const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill);
+    assert.ok(frontmatter, `${name} has frontmatter`);
+
+    const fields = new Map();
+    for (const line of frontmatter[1].split('\n')) {
+      const field = /^([a-z-]+): (.+)$/.exec(line);
+      assert.ok(field, `${name}: each frontmatter line is a single-line "key: value" pair`);
+      const [, key, value] = field;
+      if (value.startsWith('"')) {
+        fields.set(key, JSON.parse(value));
+        continue;
+      }
+      // A plain YAML value cannot hold ": " or " #", or start with an indicator character.
+      // Claude drops all the metadata of a skill whose frontmatter does not parse.
+      assert.doesNotMatch(value, /: |:$| #|^[-?:,[\]{}#&*!|>'%@`]/, `${name}: quote the ${key} value`);
+      fields.set(key, value);
+    }
+    assert.equal(fields.get('name'), name);
+    assert.ok(fields.get('description'), `${name} has a description`);
+  }
 });
 
 test('workflow skill declares the MCP dependency and core safety rules', async () => {
