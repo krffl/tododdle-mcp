@@ -38,7 +38,7 @@ At the start of each session, and before choosing new work or answering an opera
 - Read before creating project structure. Do not duplicate boards or lanes. Use `list_project_members` for assignees; never guess a user ID.
 - Transition the ticket to the active status when substantial work begins.
 - For a known ticket, call `claim_ticket` with a unique run ID. This starts or resumes its durable Agent Run. Renew before expiry. Use `WAITING` only for a short pause. Do not claim for simple reads or planning.
-- Reuse the run ID with supported reads and writes during claimed work. The server uses it to enforce the run project, Ticket, Agent Connection, allowed actions, and expiry.
+- During claimed work, pass both `runId` and the ticket's `projectId` to every read and write that accepts them. Without `projectId`, the run ID is not sent and the server cannot check the run. The server uses the run ID to enforce the run project, Ticket, Agent Connection, allowed actions, and expiry.
 - Respect another active claim. Report its Agent Connection label and wait for release or expiry.
 - Keep ticket kind, parent, lane, assignee, due date, priority, and blockers accurate.
 - Read typed attributes before changes. Use them for durable integration facts, never secrets.

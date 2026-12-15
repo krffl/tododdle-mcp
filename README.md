@@ -95,7 +95,7 @@ The skill tells an agent to claim substantial ticket work, renew a long-running 
 
 ### Codex
 
-The npm package includes a Codex plugin containing all four skills. Configure the MCP server first using the Codex instructions above, then add the ToDoddle plugin marketplace:
+The npm package includes a Codex plugin containing all five skills. Configure the MCP server first using the Codex instructions above, then add the ToDoddle plugin marketplace:
 
 ```bash
 codex plugin marketplace add krffl/tododdle-mcp
@@ -103,16 +103,20 @@ codex plugin marketplace add krffl/tododdle-mcp
 
 Restart Codex, open the Plugins Directory, select **ToDoddle**, and install the plugin. Codex can invoke the skills automatically. Use `$tododdle-bootstrap` to connect an existing repository. Use `$tododdle-workflow` for ordinary tracked work. Use `$tododdle-supervisor` when a configured supervision backend should guide decision boundaries. Invoke `$tododdle-factory` only for an explicit supervised factory run or autonomous delivery request.
 
-Installing the plugin does not create or expand ToDoddle credentials, scopes, or project grants. All four skills declare the separately configured `tododdle` MCP server as a dependency.
+Installing the plugin does not create or expand ToDoddle credentials, scopes, or project grants. The workflow, bootstrap, Factory, and Supervisor skills declare the separately configured `tododdle` MCP server as a dependency.
 
 ### Claude Code
 
-The same npm package includes a Claude Code plugin containing the workflow, bootstrap, Factory, and Supervisor skills. Keep the existing ToDoddle MCP connection. Add the marketplace and install the plugin in Claude Code:
+The recommended Claude plugin is in the public [`krffl/tododdle-plugins`](https://github.com/krffl/tododdle-plugins) marketplace. It connects to the hosted ToDoddle MCP with OAuth and includes the same five skills, so it needs no client ID or secret:
 
 ```text
-/plugin marketplace add krffl/tododdle-mcp
+/plugin marketplace add krffl/tododdle-plugins
 /plugin install tododdle@tododdle
 ```
+
+If you already connect Claude Code to ToDoddle through this package, remove that connection so the tools are not listed twice. Keep this package instead when you need to upload files from local paths.
+
+Earlier versions of this README used the `krffl/tododdle-mcp` marketplace, which has the skills only. It still works, but both marketplaces are named `tododdle`, so Claude Code can hold only one. To switch, run `/plugin marketplace remove tododdle` first.
 
 Choose user scope to use the workflow across projects. Run `/reload-plugins` if Claude Code asks you to activate the plugin. Use `/tododdle:tododdle-bootstrap` for repository setup, `/tododdle:tododdle-workflow` for ordinary tracked work, `/tododdle:tododdle-supervisor` for available supervision decisions, and `/tododdle:tododdle-factory` for an explicit supervised delivery run. Claude Code can also invoke each skill from its description.
 
@@ -128,7 +132,7 @@ The optional Factory skill coordinates one delivery attempt. The installed codin
 
 The skill stops for unclear requirements, destructive actions, migrations that need review, security or billing risk, production access, stale revisions, claim conflicts, missing access, failed verification, or exhausted limits. It records a handoff and releases the claim. It never silently completes or archives a Ticket. Before publishing a package that changes the Factory skill, complete its supervised staging dogfood gate.
 
-Installing this plugin does not start another MCP server. It does not change OAuth, Agent Connection scopes, project grants, or existing MCP credentials.
+Installing the plugin from this package does not start another MCP server. It does not change OAuth, Agent Connection scopes, project grants, or existing MCP credentials.
 
 ### Scheduled ToDoddle Workflows
 
@@ -506,6 +510,12 @@ Adds release tools (`list_releases`, `get_release`, `create_release`, `update_re
 This release also includes changes made since 3.7.0: the read-only `list_security_events` tool (`security:read`); the system temporary directory as the default upload root, with per-file ownership checks and validated DNS answers pinned on HTTPS upload fetches; Agent Run context on move, archive, attribute, and time tools; a pending-approval result for customer-visible Support replies; and GitHub Actions pinned to commit SHAs.
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
+
+### 3.24.0 release
+
+- Every tool now has a `title`, such as "Get agent inbox", for clients that show tool names to people. Tool names, inputs, and scopes do not change, so the compatibility level stays at 3.
+- The `tododdle-workflow` skill now says to pass `projectId` with `runId` during claimed work. Without it, the run ID was not sent and the server could not check the run.
+- The README points Claude Code users to the `krffl/tododdle-plugins` marketplace. The marketplace in this package still works.
 
 ### 3.23.1 release
 
