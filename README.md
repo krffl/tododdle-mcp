@@ -448,6 +448,8 @@ npm pack --dry-run
 
 `.github/workflows/dependency-audit.yml` runs `npm audit --audit-level=low` every day at 14:17 UTC and can be run by hand. The publish workflow fails on any advisory, so a failed daily run means the next release needs `npm audit fix` first.
 
+`server.json` is the listing in the official MCP Registry. Its name must match `mcpName` in `package.json`, and both of its versions must match the package version. After `publish.yml` succeeds, `.github/workflows/publish-registry.yml` checks the file against npm and publishes it. A registry version cannot be edited later, so check the text before each release. If only the registry step fails, run that workflow by hand with the version that is already on npm. The workflow pins `mcp-publisher` to an audited version and checksum, and stays separate from `publish.yml` because npm trusts that file to publish the package.
+
 `config/external-api-parity.json` is the checked contract between the model-callable tool registry and ToDoddle's External API inventory. Every discovered tool must appear in the manifest, every tool is invoked with schema-valid input in tests, and every resulting API method/path must match its declared mapping. External methods that are transport-only, compatibility-only, aggregated by another tool, or superseded have an explicit reviewed exception instead of disappearing from the audit.
 
 When the application External API changes, compare its generated `src/config/api-route-inventory.json` with this manifest before releasing either side. The current reviewed surface accounts for every External API method with no missing or extra entries; tool totals are derived from the registry and manifest rather than a historical hard-coded count.
@@ -510,6 +512,11 @@ Adds release tools (`list_releases`, `get_release`, `create_release`, `update_re
 This release also includes changes made since 3.7.0: the read-only `list_security_events` tool (`security:read`); the system temporary directory as the default upload root, with per-file ownership checks and validated DNS answers pinned on HTTPS upload fetches; Agent Run context on move, archive, attribute, and time tools; a pending-approval result for customer-visible Support replies; and GitHub Actions pinned to commit SHAs.
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
+
+### 3.24.1 release
+
+- Adds the `mcpName` and `server.json` that the official MCP Registry needs to list this package as `io.github.krffl/tododdle-mcp`. The npm description, keywords, and homepage are clearer.
+- Tools, inputs, and scopes do not change, so the compatibility level stays at 3. The hosted gateway does not need this version.
 
 ### 3.24.0 release
 

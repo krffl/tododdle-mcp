@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.krffl/tododdle-mcp",
+  "title": "ToDoddle",
+  "description": "Work on ToDoddle tickets, project context, releases, support cases and time from an AI coding agent.",
+  "websiteUrl": "https://www.tododdle.com/agents/",
+  "repository": {
+    "url": "https://github.com/krffl/tododdle-mcp",
+    "source": "github"
+  },
+  "version": "3.24.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@krffl/tododdle-mcp",
+      "version": "3.24.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "TODODDLE_CLIENT_ID",
+          "description": "Client ID of your ToDoddle Agent Connection",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "TODODDLE_CLIENT_SECRET",
+          "description": "Client secret of your ToDoddle Agent Connection",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
