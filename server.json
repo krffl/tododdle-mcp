@@ -8,12 +8,12 @@
     "url": "https://github.com/krffl/tododdle-mcp",
     "source": "github"
   },
-  "version": "3.24.1",
+  "version": "3.24.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@krffl/tododdle-mcp",
-      "version": "3.24.1",
+      "version": "3.24.2",
       "transport": {
         "type": "stdio"
       },

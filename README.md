@@ -513,6 +513,11 @@ This release also includes changes made since 3.7.0: the read-only `list_securit
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
 
+### 3.24.2 release
+
+- Updates the locked `hono` version to 4.13.28 (GHSA-fchq-xxfc-3c5m, low). It comes through `@modelcontextprotocol/sdk`, and the advisory is only about AWS Lambda adapters. New installs already get a fixed version; run `npm update` if your own lockfile has an older one.
+- Tools, inputs, and scopes do not change, so the compatibility level stays at 3. The hosted gateway does not need this version.
+
 ### 3.24.1 release
 
 - Adds the `mcpName` and `server.json` that the official MCP Registry needs to list this package as `io.github.krffl/tododdle-mcp`. The npm description, keywords, and homepage are clearer.
