@@ -1,6 +1,6 @@
 {
   "name": "@krffl/tododdle-mcp",
-  "version": "3.24.1",
+  "version": "3.24.2",
   "mcpName": "io.github.krffl/tododdle-mcp",
   "description": "MCP server for ToDoddle. Lets AI coding agents work across tickets, project context, releases, support cases, beta test rounds and time.",
   "type": "module",
