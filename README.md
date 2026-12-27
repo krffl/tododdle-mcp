@@ -515,6 +515,12 @@ This release also includes changes made since 3.7.0: the read-only `list_securit
 
 The release raises `@modelcontextprotocol/sdk` to `^1.32.1` to fix [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h), where SDK versions before 1.31.0 could send OAuth client credentials to an authorization server chosen by the MCP server.
 
+### 3.25.0 release
+
+- Marks 11 tools as destructive (`destructiveHint: true`) because they overwrite saved content or end a review: `update_ticket`, `update_note`, `update_project_artifact`, `update_project`, `update_board`, `update_lane`, `update_release`, `update_review_request`, `update_support_case`, `update_time_entry`, and `cancel_review_request`.
+- Clients that follow this hint, such as Codex, can now ask before they run these tools. An unattended run can stop at that prompt. If you trust the agent, approve these tools in your client settings.
+- Tools, inputs, and scopes do not change, so the compatibility level stays at 3.
+
 ### 3.24.2 release
 
 - Updates the locked `hono` version to 4.13.28 (GHSA-fchq-xxfc-3c5m, low). It comes through `@modelcontextprotocol/sdk`, and the advisory is only about AWS Lambda adapters. New installs already get a fixed version; run `npm update` if your own lockfile has an older one.
