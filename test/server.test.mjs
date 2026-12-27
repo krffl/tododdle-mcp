@@ -40,6 +40,35 @@ test('every tool has a title and behavior hints', async () => {
   await client.close()
 })
 
+// The MCP spec says destructiveHint: false means "only additive updates". Clients such as Codex
+// skip their approval prompt for those tools, so a tool that overwrites saved content must say true.
+test('tools that overwrite saved content or cancel a review are marked destructive', async () => {
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const server = createToDoddleMcpServer(api)
+  const client = new Client({ name: 'package-test', version: '1.0.0' })
+
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)])
+  const { tools } = await client.listTools()
+  const annotations = name => tools.find(tool => tool.name === name)?.annotations
+
+  for (const name of [
+    'update_ticket', 'update_note', 'update_project_artifact', 'update_project', 'update_board',
+    'update_lane', 'update_release', 'update_review_request', 'update_support_case',
+    'update_time_entry', 'cancel_review_request',
+  ]) {
+    assert.deepEqual(annotations(name), {
+      readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false,
+    }, name)
+  }
+  // Adding, moving, and routine progress stay prompt-free.
+  for (const name of [
+    'create_ticket', 'add_ticket_comment', 'move_board', 'move_lane', 'move_focus_ticket',
+    'stop_ticket_timer', 'update_ticket_checklist_item', 'acknowledge_agent_reply',
+    'complete_review_request', 'transition_ticket',
+  ]) assert.equal(annotations(name)?.destructiveHint, false, name)
+  await client.close()
+})
+
 test('discovers the bounded production tool surface', async () => {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const server = createToDoddleMcpServer(api)
@@ -2092,7 +2121,7 @@ test('exposes release and Testbench tools with read, write, and approval annotat
     ]) {
       assert.deepEqual(tool(name)?.annotations, {
         readOnlyHint,
-        destructiveHint: false,
+        destructiveHint: name === 'update_release',
         idempotentHint,
         openWorldHint: false,
       }, name)
