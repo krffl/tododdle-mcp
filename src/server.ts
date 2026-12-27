@@ -984,7 +984,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -1124,7 +1124,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -1288,7 +1288,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -1483,7 +1483,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -2267,7 +2267,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -2438,7 +2438,7 @@ export function createToDoddleMcpServer(
         }),
         annotations: {
           readOnlyHint: false,
-          destructiveHint: false,
+          destructiveHint: state === 'CANCELLED',
           idempotentHint: true,
           openWorldHint: false,
         },
@@ -2638,7 +2638,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -3209,7 +3209,7 @@ export function createToDoddleMcpServer(
         }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -3902,7 +3902,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -4363,7 +4363,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -4592,7 +4592,7 @@ export function createToDoddleMcpServer(
       }),
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },

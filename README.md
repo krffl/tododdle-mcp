@@ -338,6 +338,8 @@ Read the latest case revision before a change. Use `preview_support_reply` befor
 
 Archive operations are destructive and require client approval. Permanent deletion is intentionally unavailable.
 
+Tools that overwrite saved content are also marked destructive (`destructiveHint: true`), because the old values are not returned: `update_ticket`, `update_note`, `update_project_artifact`, `update_project`, `update_board`, `update_lane`, `update_release`, `update_review_request`, `update_support_case`, and `update_time_entry`. So is `cancel_review_request`. Some clients, such as Codex, ask before they run these tools. The hint only guides the client. ToDoddle enforces scopes and project access on the server.
+
 ### Manage the Wiki (notes tools)
 
 - `create_note`
