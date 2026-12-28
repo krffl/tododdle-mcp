@@ -13,7 +13,7 @@ Bind one existing repository to one verified ToDoddle project. Keep the reposito
 2. Verify the target project through ToDoddle. Reuse an explicit, previously verified project ID. Otherwise, list projects once and ask the user to choose when more than one project is plausible. Never infer an ID from a project name.
 3. Find the repository root with `git rev-parse --show-toplevel`. Use the current directory only when it is not a Git repository.
 4. Inspect the root instruction files. `AGENTS.override.md` takes precedence when it exists; otherwise use `AGENTS.md`. Create `AGENTS.md` when neither file exists. Tell the user when an override file becomes the target.
-5. Run `scripts/update-agents.mjs` with the effective instruction file, verified project ID, and project name. Run it with `--dry-run` first, then without that flag after the result is safe.
+5. Run `scripts/update-agents.mjs` with the effective instruction file, verified project ID, and project name. Run it with `--dry-run` first, then without that flag after the result is safe. The script refuses a symbolic link. If it does, tell the user where the link points and let them decide. Do not edit the linked file.
 6. Review the diff. Confirm that only the marked ToDoddle block changed. Do not commit or push unless the user asks.
 7. Check the workspace setup. See [Check the Workspace](#check-the-workspace).
 8. Tell the user to start a new agent task or restart the agent host. Repository instructions are loaded at task start. Until then, the user can invoke `$tododdle-workflow` explicitly.
