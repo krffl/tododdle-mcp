@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -135,4 +135,49 @@ test('rejects other target filenames', async () => {
     applyAgentsUpdate({ agentsFile: 'instructions.md', ...project }),
     /target must be AGENTS\.md or AGENTS\.override\.md/
   );
+});
+
+for (const dryRun of [true, false]) {
+  test(`refuses an instruction file that is a symbolic link (dry run: ${dryRun})`, async () => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'tododdle-bootstrap-'));
+    const repository = path.join(directory, 'repository');
+    const agentsFile = path.join(repository, 'AGENTS.md');
+    const outsideFile = path.join(directory, 'outside.md');
+    await mkdir(repository);
+    await writeFile(outsideFile, '# Outside\n', 'utf8');
+    await symlink(outsideFile, agentsFile);
+
+    try {
+      await assert.rejects(applyAgentsUpdate({ agentsFile, ...project, dryRun }), /is a symbolic link/);
+      assert.equal(await readFile(outsideFile, 'utf8'), '# Outside\n');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+}
+
+test('does not create the target of a dangling symbolic link', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'tododdle-bootstrap-'));
+  const agentsFile = path.join(directory, 'AGENTS.md');
+  const missingFile = path.join(directory, 'missing.md');
+  await symlink(missingFile, agentsFile);
+
+  try {
+    await assert.rejects(applyAgentsUpdate({ agentsFile, ...project }), /is a symbolic link/);
+    await assert.rejects(access(missingFile), { code: 'ENOENT' });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('refuses an instruction path that is not a regular file', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'tododdle-bootstrap-'));
+  const agentsFile = path.join(directory, 'AGENTS.md');
+  await mkdir(agentsFile);
+
+  try {
+    await assert.rejects(applyAgentsUpdate({ agentsFile, ...project }), /is not a regular file/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

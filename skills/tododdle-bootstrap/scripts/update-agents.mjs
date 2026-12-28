@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { access, readFile, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -129,25 +130,41 @@ export const parseArgs = (args) => {
   return options;
 };
 
+// A cloned repository can hold a link that points outside itself. O_NOFOLLOW also
+// refuses a link that appears after the check. Windows does not have the flag.
+const WRITE_FLAGS =
+  constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | (constants.O_NOFOLLOW ?? 0);
+
+/** Returns the file content, or an empty string when the file does not exist. */
+const readRegularFile = async (file) => {
+  let stats;
+  try {
+    stats = await lstat(file);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return '';
+    throw error;
+  }
+  if (stats.isSymbolicLink()) {
+    throw new Error(
+      `${file} is a symbolic link. Nothing was changed. Replace it with a regular file, then run this again.`
+    );
+  }
+  if (!stats.isFile()) {
+    throw new Error(`${file} is not a regular file.`);
+  }
+  return readFile(file, 'utf8');
+};
+
 export const applyAgentsUpdate = async ({ agentsFile, projectId, projectName, dryRun = false }) => {
   const resolvedFile = path.resolve(agentsFile);
   if (!['AGENTS.md', 'AGENTS.override.md'].includes(path.basename(resolvedFile))) {
     throw new Error('The target must be AGENTS.md or AGENTS.override.md.');
   }
 
-  let original = '';
-  try {
-    await access(resolvedFile);
-    original = await readFile(resolvedFile, 'utf8');
-  } catch (error) {
-    if (error?.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-
+  const original = await readRegularFile(resolvedFile);
   const result = updateAgentsContent(original, { projectId, projectName });
   if (!dryRun && result.action !== 'unchanged') {
-    await writeFile(resolvedFile, result.content, 'utf8');
+    await writeFile(resolvedFile, result.content, { encoding: 'utf8', flag: WRITE_FLAGS });
   }
 
   return { ...result, file: resolvedFile, dryRun };
